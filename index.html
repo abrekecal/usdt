@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USDT Kazanç & Şeffaflık</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #0b0f17;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+      max-width: 740px;
+      margin: auto;
+    }
+    .kart {
+      background: #131b2b;
+      border: 1px solid #24324d;
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .ust-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #131b2b;
+      border: 1px solid #24324d;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-top: 14px;
+    }
+    .sekmeler {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .sekme-btn {
+      background: #131b2b;
+      color: #cbd5e1;
+      border: 1px solid #24324d;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .sekme-btn.aktif {
+      background: #10b981;
+      color: #062016;
+      font-weight: 700;
+      border-color: #10b981;
+    }
+    input, select {
+      background: #0b0f17;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 15px;
+      margin: 6px 0 12px;
+      width: 100%;
+    }
+    button.aksiyon {
+      background: #10b981;
+      color: #062016;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.ikincil {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .adres-satir {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .adres-kutu {
+      flex: 1;
+      min-width: 220px;
+      background: #0b0f17;
+      border: 1px dashed #38bdf8;
+      padding: 12px;
+      border-radius: 8px;
+      word-break: break-all;
+      font-family: monospace;
+      color: #7dd3fc;
+    }
+    .uyari {
+      color: #fbbf24;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    .kayit {
+      border-bottom: 1px solid #24324d;
+      padding: 10px 0;
+      font-size: 14px;
+    }
+    .kayit:last-child { border-bottom: none; }
+    .bakiye-vurgu {
+      font-size: 22px;
+      font-weight: 700;
+      color: #10b981;
+    }
+  </style>
+</head>
+<body>
+  <h1>USDT Kazanç & Şeffaflık</h1>
+  <p style="color:#94a3b8; margin-top:4px;">
+    Yalnızca USDT geçerlidir. Aylık %15 getiri uygulanır, yatırılan anapara 15 gün çekim kilidindedir.
+  </p>
+
+  <!-- Hesap / Giriş Ekranı -->
+  <div class="kart" id="auth-ekrani">
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <button class="sekme-btn aktif" id="btn-auth-kayit" onclick="authModu('kayit')">Kayıt Ol</button>
+      <button class="sekme-btn" id="btn-auth-giris" onclick="authModu('giris')">Giriş Yap</button>
+    </div>
+
+    <div id="form-kayit">
+      <h2 style="margin-top:0; font-size:18px;">Yeni Kullanıcı Kaydı</h2>
+      <label for="kayit-eposta">E-posta:</label>
+      <input id="kayit-eposta" type="email" placeholder="ornek@mail.com" />
+
+      <label for="kayit-sifre">Şifre:</label>
+      <input id="kayit-sifre" type="password" placeholder="En az 6 karakter" />
+
+      <label for="kayit-sifre-onay">Şifre Onay:</label>
+      <input id="kayit-sifre-onay" type="password" placeholder="Şifreyi tekrar girin" />
+
+      <button class="aksiyon" onclick="kayitOl()">Hesap Oluştur</button>
+    </div>
+
+    <div id="form-giris" style="display:none;">
+      <h2 style="margin-top:0; font-size:18px;">Kullanıcı Girişi</h2>
+      <label for="giris-eposta">E-posta:</label>
+      <input id="giris-eposta" type="email" placeholder="ornek@mail.com" />
+
+      <label for="giris-sifre">Şifre:</label>
+      <input id="giris-sifre" type="password" placeholder="Şifreniz" />
+
+      <button class="aksiyon" onclick="girisYap()">Giriş Yap</button>
+    </div>
+
+    <div id="auth-mesaj" class="uyari"></div>
+  </div>
+
+  <!-- Kullanıcıya Özel Panel -->
+  <div id="kullanici-paneli" style="display:none;">
+    <div class="ust-bar">
+      <div>
+        <div style="font-size:13px; color:#94a3b8;">Aktif Kullanıcı</div>
+        <strong id="aktif-eposta"></strong>
+      </div>
+      <div>
+        <div style="font-size:13px; color:#94a3b8;">Yatırılan Bakiye</div>
+        <span class="bakiye-vurgu" id="kullanici-bakiye">0.00 USDT</span>
+      </div>
+      <button class="ikincil" onclick="cikisYap()">Çıkış Yap</button>
+    </div>
+
+    <!-- Kazanç Hesaplayıcı -->
+    <div class="kart">
+      <h2 style="margin-top:0; font-size:18px;">Getiri Hesaplayıcı</h2>
+      <label for="tutar">Simülasyon Tutarı (USDT):</label>
+      <input id="tutar" type="number" value="1000" min="0" step="10" oninput="hesapla()" />
+      <div id="sonuc" style="line-height:1.8;"></div>
+    </div>
+
+    <!-- Sekme Butonları -->
+    <div class="sekmeler">
+      <button class="sekme-btn aktif" id="btn-yatirim" onclick="sekmeAc('yatirim')">Yatırım</button>
+      <button class="sekme-btn" id="btn-cekim" onclick="sekmeAc('cekim')">Çekim</button>
+      <button class="sekme-btn" id="btn-gecmis" onclick="sekmeAc('gecmis')">İşlem Geçmişi</button>
+    </div>
+
+    <!-- Yatırım Sekmesi -->
+    <div class="kart" id="panel-yatirim">
+      <h2 style="margin-top:0; font-size:18px;">USDT Yatırım & Cüzdan Adresi</h2>
+      <label for="ag">Ağ Seçimi (Sadece USDT):</label>
+      <select id="ag" onchange="adresGuncelle()">
+        <option value="TRC20">USDT - TRC20 (Örnek Adres)</option>
+        <option value="BEP20">USDT - BEP20 (Örnek Adres)</option>
+      </select>
+      <div>Seçili Yatırım Cüzdan Adresi:</div>
+      <div class="adres-satir">
+        <div class="adres-kutu" id="cuzdan-adresi">TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE</div>
+        <button class="ikincil" onclick="adresiKopyala()">Kopyala</button>
+      </div>
+      <div id="kopya-durum" style="color:#10b981; font-size:13px; margin-top:6px;"></div>
+
+      <label for="yatirim-tutar" style="margin-top:12px; display:block;">Yatırım Tutarı (USDT):</label>
+      <input id="yatirim-tutar" type="number" value="500" min="1" step="10" />
+      <button class="aksiyon" onclick="yatirimEkle()">Yatırımı Kaydet (15 Gün Kilitli)</button>
+      <div id="yatirim-mesaj" class="uyari"></div>
+    </div>
+
+    <!-- Çekim Sekmesi -->
+    <div class="kart" id="panel-cekim" style="display:none;">
+      <h2 style="margin-top:0; font-size:18px;">USDT Çekim Talebi</h2>
+      <div id="kilit-durumu" style="margin-bottom:12px;"></div>
+      <label for="cekim-adres">Hedef USDT Cüzdan Adresi:</label>
+      <input id="cekim-adres" type="text" placeholder="Örn: T... veya 0x..." />
+      <label for="cekim-tutar">Çekim Tutarı (USDT):</label>
+      <input id="cekim-tutar" type="number" value="100" min="1" step="1" />
+      <button class="aksiyon" onclick="cekimTalebi()">Çekim Talebi Oluştur</button>
+      <div id="cekim-mesaj" class="uyari"></div>
+    </div>
+
+    <!-- İşlem Geçmişi Sekmesi -->
+    <div class="kart" id="panel-gecmis" style="display:none;">
+      <h2 style="margin-top:0; font-size:18px;">İşlem Geçmişi</h2>
+      <div id="gecmis-liste">Henüz işlem kaydı yok.</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = ""[https://ybbidadgicwryrinejrl.supabase.co](https://ybbidadgicwryrinejrl.supabase.co)";
+    const SUPABASE_ANON_KEY = "sb_publishable_EmdhCC83tP9CtjApARPkRQ_lUeB9pJY";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const adresler = {
+      TRC20: "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE",
+      BEP20: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+    };
+
+    const GECMIS_ON_EK = "usdt_gecmis_v1_";
+
+    let aktifUser = null;
+    let aktifProfil = {
+      bakiye: 0,
+      kilitBitisTarihi: null
+    };
+    let gecmis = [];
+
+    function gecmisAnahtari() {
+      return aktifUser ? `${GECMIS_ON_EK}${aktifUser.id}` : null;
+    }
+
+    function gecmisiYukle() {
+      gecmis = [];
+      const anahtar = gecmisAnahtari();
+      if (!anahtar) return;
+      try {
+        const ham = localStorage.getItem(anahtar);
+        if (ham) {
+          const parsed = JSON.parse(ham);
+          if (Array.isArray(parsed)) gecmis = parsed;
+        }
+      } catch (e) {
+        gecmis = [];
+      }
+    }
+
+    function gecmisiKaydet() {
+      const anahtar = gecmisAnahtari();
+      if (!anahtar) return;
+      try {
+        localStorage.setItem(anahtar, JSON.stringify(gecmis));
+      } catch (e) {}
+    }
+
+    async function bulutKayitOl(email, password) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return { error: error.message };
+
+      if (data.user) {
+        const { error: profilHata } = await sb.from("profiles").insert({
+          id: data.user.id,
+          email: email,
+          balance: 0,
+          lock_until: null
+        });
+        if (profilHata) return { error: profilHata.message };
+      }
+      return { user: data.user, session: data.session };
+    }
+
+    async function bulutGirisYap(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return { error: error.message };
+      return { user: data.user };
+    }
+
+    async function profilGetir(userId) {
+      const { data, error } = await sb
+        .from("profiles")
+        .select("balance, lock_until")
+        .eq("id", userId)
+        .single();
+      if (error || !data) {
+        return { bakiye: 0, kilitBitisTarihi: null };
+      }
+      return {
+        bakiye: Number(data.balance || 0),
+        kilitBitisTarihi: data.lock_until || null
+      };
+    }
+
+    async function bakiyeKaydet(userId, yeniBakiye, yeniKilitTarihi) {
+      const { error } = await sb
+        .from("profiles")
+        .update({
+          balance: yeniBakiye,
+          lock_until: yeniKilitTarihi
+        })
+        .eq("id", userId);
+      return !error;
+    }
+
+    function authModu(mod) {
+      document.getElementById("form-kayit").style.display = mod === "kayit" ? "block" : "none";
+      document.getElementById("form-giris").style.display = mod === "giris" ? "block" : "none";
+      document.getElementById("btn-auth-kayit").classList.toggle("aktif", mod === "kayit");
+      document.getElementById("btn-auth-giris").classList.toggle("aktif", mod === "giris");
+      document.getElementById("auth-mesaj").textContent = "";
+    }
+
+    async function kayitOl() {
+      const email = document.getElementById("kayit-eposta").value.trim().toLowerCase();
+      const sifre = document.getElementById("kayit-sifre").value;
+      const onay = document.getElementById("kayit-sifre-onay").value;
+      const mesaj = document.getElementById("auth-mesaj");
+      mesaj.style.color = "#fbbf24";
+
+      if (!email || !email.includes("@")) {
+        mesaj.textContent = "Geçerli bir e-posta adresi gir.";
+        return;
+      }
+      if (sifre.length < 6) {
+        mesaj.textContent = "Şifre en az 6 karakter olmalıdır.";
+        return;
+      }
+      if (sifre !== onay) {
+        mesaj.textContent = "Şifre ve şifre onay alanları eşleşmiyor.";
+        return;
+      }
+
+      const sonuc = await bulutKayitOl(email, sifre);
+      if (sonuc.error) {
+        mesaj.textContent = "Kayıt hatası: " + sonuc.error;
+        return;
+      }
+
+      if (!sonuc.session) {
+        mesaj.style.color = "#10b981";
+        mesaj.textContent = "Kayıt oluşturuldu. E-postandaki onay bağlantısına tıklayıp giriş yapabilirsin.";
+        return;
+      }
+
+      await oturumuYukle(sonuc.user);
+    }
+
+    async function girisYap() {
+      const email = document.getElementById("giris-eposta").value.trim().toLowerCase();
+      const sifre = document.getElementById("giris-sifre").value;
+      const mesaj = document.getElementById("auth-mesaj");
+      mesaj.style.color = "#fbbf24";
+
+      if (!email || !sifre) {
+        mesaj.textContent = "E-posta ve şifre alanlarını doldur.";
+        return;
+      }
+
+      const sonuc = await bulutGirisYap(email, sifre);
+      if (sonuc.error) {
+        mesaj.textContent = "Giriş hatası: " + sonuc.error;
+        return;
+      }
+
+      mesaj.textContent = "";
+      await oturumuYukle(sonuc.user);
+    }
+
+    async function cikisYap() {
+      await sb.auth.signOut();
+      aktifUser = null;
+      aktifProfil = { bakiye: 0, kilitBitisTarihi: null };
+      gecmis = [];
+      ekraniYenile();
+    }
+
+    async function oturumuYukle(user) {
+      aktifUser = user;
+      if (!aktifUser) {
+        ekraniYenile();
+        return;
+      }
+      aktifProfil = await profilGetir(aktifUser.id);
+      gecmisiYukle();
+      ekraniYenile();
+    }
+
+    function ekraniYenile() {
+      const authEkran = document.getElementById("auth-ekrani");
+      const panel = document.getElementById("kullanici-paneli");
+
+      if (!aktifUser) {
+        authEkran.style.display = "block";
+        panel.style.display = "none";
+        return;
+      }
+
+      authEkran.style.display = "none";
+      panel.style.display = "block";
+      document.getElementById("aktif-eposta").textContent = aktifUser.email || "";
+      document.getElementById("kullanici-bakiye").textContent = `${Number(aktifProfil.bakiye || 0).toFixed(2)} USDT`;
+      document.getElementById("tutar").value = aktifProfil.bakiye > 0 ? Number(aktifProfil.bakiye).toFixed(0) : 1000;
+
+      hesapla();
+      kilitDurumunuGuncelle();
+      gecmisiCiz();
+    }
+
+    function hesapla() {
+      const u = parseFloat(document.getElementById("tutar").value) || 0;
+      document.getElementById("sonuc").innerHTML = `
+        <strong>Günlük (%0,5):</strong> ${(u * 0.005).toFixed(2)} USDT<br />
+        <strong>Haftalık (%3,5):</strong> ${(u * 0.035).toFixed(2)} USDT<br />
+        <strong>15 Günlük (%7,5):</strong> ${(u * 0.075).toFixed(2)} USDT<br />
+        <strong>Aylık (%15):</strong> ${(u * 0.15).toFixed(2)} USDT<br />
+        <strong>Anapara Kilidi:</strong> 15 gün çekim kapalı
+      `;
+    }
+
+    function adresGuncelle() {
+      const ag = document.getElementById("ag").value;
+      document.getElementById("cuzdan-adresi").textContent = adresler[ag];
+      document.getElementById("kopya-durum").textContent = "";
+    }
+
+    function adresiKopyala() {
+      const metin = document.getElementById("cuzdan-adresi").textContent;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(metin).then(() => {
+          document.getElementById("kopya-durum").textContent = "Adres kopyalandı.";
+        }).catch(() => {});
+      }
+    }
+
+    function sekmeAc(ad) {
+      ["yatirim", "cekim", "gecmis"].forEach(s => {
+        document.getElementById("panel-" + s).style.display = (s === ad) ? "block" : "none";
+        document.getElementById("btn-" + s).classList.toggle("aktif", s === ad);
+      });
+      kilitDurumunuGuncelle();
+      gecmisiCiz();
+    }
+
+    async function yatirimEkle() {
+      if (!aktifUser) return;
+
+      const tutar = parseFloat(document.getElementById("yatirim-tutar").value) || 0;
+      const ag = document.getElementById("ag").value;
+      const mesaj = document.getElementById("yatirim-mesaj");
+      mesaj.style.color = "#fbbf24";
+
+      if (tutar <= 0) {
+        mesaj.textContent = "Geçerli bir USDT yatırım tutarı gir.";
+        return;
+      }
+
+      const simdi = new Date();
+      const yeniBakiye = Number(aktifProfil.bakiye || 0) + tutar;
+      const yeniKilitTarihi = new Date(simdi.getTime() + 15 * 24 * 60 * 60 * 1000).toISOString();
+
+      const kaydedildi = await bakiyeKaydet(aktifUser.id, yeniBakiye, yeniKilitTarihi);
+      if (!kaydedildi) {
+        mesaj.textContent = "Bakiye buluta kaydedilemedi. Bağlantıyı ve tabloyu kontrol et.";
+        return;
+      }
+
+      aktifProfil.bakiye = yeniBakiye;
+      aktifProfil.kilitBitisTarihi = yeniKilitTarihi;
+
+      gecmis.unshift({
+        tur: "Yatırım",
+        detay: `+${tutar.toFixed(2)} USDT (${ag}) — Yeni Bakiye: ${yeniBakiye.toFixed(2)} USDT`,
+        tarih: simdi.toLocaleString("tr-TR")
+      });
+      gecmisiKaydet();
+      ekraniYenile();
+
+      mesaj.style.color = "#10b981";
+      mesaj.textContent = `${tutar.toFixed(2)} USDT bakiyeye eklendi. 15 günlük çekim kilidi başlatıldı.`;
+    }
+
+    function kilitDurumunuGuncelle() {
+      const el = document.getElementById("kilit-durumu");
+      if (!aktifProfil.kilitBitisTarihi) {
+        el.innerHTML = `<span style="color:#94a3b8;">Aktif 15 günlük kilit kaydı bulunmuyor.</span>`;
+        return;
+      }
+      const bitis = new Date(aktifProfil.kilitBitisTarihi);
+      if (new Date() < bitis) {
+        el.innerHTML = `<span style="color:#fbbf24;"><strong>Kilit Aktif:</strong> Çekim kilidi bitiş tarihi: ${bitis.toLocaleString("tr-TR")}</span>`;
+      } else {
+        el.innerHTML = `<span style="color:#10b981;"><strong>Kilit Süresi Doldu:</strong> Çekim yapılabilir.</span>`;
+      }
+    }
+
+    async function cekimTalebi() {
+      if (!aktifUser) return;
+
+      const adres = document.getElementById("cekim-adres").value.trim();
+      const tutar = parseFloat(document.getElementById("cekim-tutar").value) || 0;
+      const mesajEl = document.getElementById("cekim-mesaj");
+      mesajEl.style.color = "#fbbf24";
+
+      if (!adres) {
+        mesajEl.textContent = "Lütfen bir USDT cüzdan adresi gir.";
+        return;
+      }
+      if (tutar <= 0 || tutar > Number(aktifProfil.bakiye || 0)) {
+        mesajEl.textContent = "Çekim tutarı 0'dan büyük ve mevcut bakiyeden küçük veya eşit olmalıdır.";
+        return;
+      }
+      if (aktifProfil.kilitBitisTarihi && new Date() < new Date(aktifProfil.kilitBitisTarihi)) {
+        const bitis = new Date(aktifProfil.kilitBitisTarihi);
+        mesajEl.textContent = `Çekim reddedildi: 15 günlük kilit ${bitis.toLocaleString("tr-TR")} tarihine kadar devam ediyor.`;
+        return;
+      }
+
+      const yeniBakiye = Number(aktifProfil.bakiye || 0) - tutar;
+      const kaydedildi = await bakiyeKaydet(aktifUser.id, yeniBakiye, aktifProfil.kilitBitisTarihi);
+      if (!kaydedildi) {
+        mesajEl.textContent = "Çekim işlemi buluta kaydedilemedi.";
+        return;
+      }
+
+      aktifProfil.bakiye = yeniBakiye;
+
+      gecmis.unshift({
+        tur: "Çekim",
+        detay: `-${tutar.toFixed(2)} USDT -> ${adres} (Kalan: ${yeniBakiye.toFixed(2)} USDT)`,
+        tarih: new Date().toLocaleString("tr-TR")
+      });
+      gecmisiKaydet();
+      ekraniYenile();
+
+      mesajEl.style.color = "#10b981";
+      mesajEl.textContent = `${tutar.toFixed(2)} USDT çekim talebi işlendi. Yeni bakiye: ${yeniBakiye.toFixed(2)} USDT.`;
+    }
+
+    function gecmisiCiz() {
+      const liste = document.getElementById("gecmis-liste");
+      if (!gecmis || gecmis.length === 0) {
+        liste.innerHTML = `<span style="color:#94a3b8;">Henüz işlem kaydı yok.</span>`;
+        return;
+      }
+      liste.innerHTML = gecmis.map(item => `
+        <div class="kayit">
+          <strong>${item.tur}:</strong> ${item.detay}<br />
+          <small style="color:#94a3b8;">${item.tarih}</small>
+        </div>
+      `).join("");
+    }
+
+    (async function baslat() {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session && data.session.user) {
+        await oturumuYukle(data.session.user);
+      } else {
+        ekraniYenile();
+      }
+    })();
+  </script>
+</body>
+</html>
